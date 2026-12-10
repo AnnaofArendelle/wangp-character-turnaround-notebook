@@ -1,0 +1,101 @@
+{
+  "platform": "auto",
+  "base_dir": ".",
+  "cache_root": "",
+  "output_root": "",
+  "model_preset": "krea2_turbo_identity_v2",
+  "model_source": {},
+  "cache_files": {},
+  "offline": false,
+  "total_timeout_minutes": 60,
+  "setup_timeout_minutes": 20,
+  "defaults": {
+    "width": 2560,
+    "height": 1440,
+    "steps": null,
+    "guidance": null,
+    "seed": 202612100,
+    "adapter_strength": 1.0
+  },
+  "runtime": {
+    "transformer_quantization": "int8",
+    "text_encoder_quantization": "int8",
+    "profile": 5,
+    "gpu_index": 0
+  },
+  "characters": [
+    {
+      "id": "elsa",
+      "name": "Elsa",
+      "enabled": true,
+      "references": [
+        {
+          "path": "references/elsa_fullbody_new.jpg",
+          "purpose": "authoritative full-body costume and hairstyle; isolate the target if another person is visible",
+          "crop": null
+        },
+        {
+          "path": "references/elsa_face.jpg",
+          "purpose": "facial identity only; do not replace image 1 hairstyle",
+          "crop": null
+        }
+      ],
+      "prompt": "Create a turnaround of the same adult animated woman. Preserve the costume construction and hair arrangement from image 1; image 2 supplies face detail only.",
+      "locked_features": "A pink/magenta strapless bodice whose neckline stays below the shoulder line. Bare shoulders and upper arms, no sleeves or shoulder straps. The transparent cape is a separate sheer layer, not an opaque dress neckline on the shoulders. Match the hairstyle in image 1 exactly.",
+      "avoid": "opaque fabric rising onto the shoulders, added sleeves or shoulder straps, replacing the reference hairstyle with a familiar default hairstyle",
+      "parameters": {}
+    },
+    {
+      "id": "anna",
+      "name": "Anna",
+      "enabled": true,
+      "references": [
+        {
+          "path": "references/anna_fullbody.jpg",
+          "purpose": "authoritative white-gown construction and hairstyle",
+          "crop": null
+        },
+        {
+          "path": "references/anna_fullbody.jpg",
+          "purpose": "same-source face detail crop, not an independent side angle",
+          "crop": [
+            0.15,
+            0.0,
+            0.85,
+            0.43
+          ]
+        }
+      ],
+      "prompt": "Create a turnaround of the same adult animated woman. Preserve the actual white gown and auburn hair arrangement in image 1, not the character's common costume or hair from other scenes.",
+      "locked_features": "Keep the long auburn hair placement, parting, fringe, side-swept loose lengths and tiara arrangement from the reference. Keep the gown's actual neckline, sleeves and floral embroidery.",
+      "avoid": "default twin braids, a different braid arrangement, a generic simplified white dress, new hair accessories",
+      "parameters": {}
+    },
+    {
+      "id": "antagonist",
+      "name": "Antagonist",
+      "enabled": true,
+      "references": [
+        {
+          "path": "references/antagonist_fullbody.jpg",
+          "purpose": "authoritative full-body costume and hairstyle",
+          "crop": null
+        },
+        {
+          "path": "references/antagonist_fullbody.jpg",
+          "purpose": "same-source face and crown detail crop, not an independent side angle",
+          "crop": [
+            0.15,
+            0.0,
+            0.85,
+            0.43
+          ]
+        }
+      ],
+      "prompt": "Create a turnaround of the same adult animated antagonist. Match the reference face, short black hair, crown, dark gown, crystalline shoulder structure and cape.",
+      "locked_features": "Preserve the dark costume silhouette, precise visible collar construction, blue-purple crystal shards and cape shape from image 1. The crown and hair must remain identical across the views.",
+      "avoid": "changing the crown, replacing crystal shards with feathers, adding unrelated accessories",
+      "parameters": {}
+    }
+  ]
+}

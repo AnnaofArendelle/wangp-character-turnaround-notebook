@@ -1,0 +1,15 @@
+__pycache__/
+.ipynb_checkpoints/
+.venv*/
+wangp_cache/
+turnarounds/
+references/
+uploaded_references/
+*.zip
+*.safetensors
+*.gguf
+.env
+.env.*
+credentials.json
+.kaggle/
+huggingface/
