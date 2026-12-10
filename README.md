@@ -4,7 +4,9 @@ A configurable **Colab / Kaggle notebook** for generating multiple character tur
 
 ## Open / download
 
-- [Notebook](./WanGP_Universal_Character_Turnaround.ipynb)
+- [Interactive form Notebook](./WanGP_Universal_Character_Turnaround.ipynb)
+- [Advanced Colab forms / JSON Notebook](./WanGP_Advanced_Config.ipynb)
+- [Form component source](./notebook_ui.py)
 - [Kaggle notebook](https://www.kaggle.com/code/kexinan2/wangp-universal-character-turnaround)
 - [Runner source](./wangp_turnaround.py)
 - [Example configuration](./config.example.json)
@@ -21,7 +23,8 @@ This repository and the Kaggle notebook are initially **private**. Reference pho
 - Editable prompts, costume/hairstyle locks, reference crops, native output resolution, steps, guidance, adapter strength and resource limits.
 - Reference previews and explicit confirmation bound to the actual prepared image hashes.
 - Live logs, bounded subprocess execution, partial-result recovery and original-PNG exports.
-- All installation/inference switches are off by default; opening or default Run All does not launch inference.
+- Widget-first inputs and buttons: add/remove roles, upload references, preview, confirm, generate, stop and export. No editing True/False is required.
+- Initialization displays the form and may install a missing lightweight widget dependency; it does not load models or start inference.
 
 ## Model compatibility
 
@@ -33,11 +36,13 @@ Identity editing is not exact clothing reconstruction or geometric 3D reconstruc
 
 1. Download the Notebook and open it in Colab, or open the private Kaggle link while logged in to the owner account.
 2. Select an appropriate GPU runtime. Kaggle needs Internet enabled and your reference inputs attached. Private GitHub repositories may require GitHub authorization in Colab; uploading the downloaded Notebook also works.
-3. Configure `CHARACTERS` with unique IDs, real reference paths, prompts and locked details. Copy a character dictionary to add more characters.
-4. Start with one character at 1344×768. Set `PREPARE_INPUTS=True`, run the preview cell, inspect all reference crops, then set `CONFIRM_REFERENCES=True` and run confirmation.
-5. Choose compatible HF/local sources and cache paths. Keep environments/model views on local writable storage; Drive/FUSE may not support their symlinks. `HF_CACHE_ROOT` can store persistent HF files, but streaming large weights from Drive can be slow.
-6. Enable `RUN_GENERATION`. The bounded run includes required setup/model download/inference. Optional preinstallation has a separate explicit setup budget.
-7. Inspect the generated candidates and enable export. Default 2K means a **2560×1440 whole sheet**, not a 2K-wide individual view.
+3. Run the two initialization cells to display the form. Fill model sources, prompts and parameters in the widgets; add/remove characters using buttons.
+4. Upload or fill paths for 1–2 references per role. Click Preview, inspect the images/crops, then Confirm. A changed field invalidates confirmation.
+5. Start with one role at 1344×768, then choose 2K after visual approval. Click Generate to launch the bounded backend job.
+6. The background task keeps Stop responsive. Stop cancels later stages and terminates only owned subprocess groups, not the notebook kernel or other jobs. It **does not disconnect the cloud GPU runtime**; disconnect unused runtimes manually.
+7. Inspect generated candidates and click Export/Download. Kaggle downloads are available through its output panel. Default 2K means the whole 2560×1440 sheet.
+
+Keep environments/model views on local writable storage. The form supports JSON configuration import/export, rejects unsupported fields instead of dropping them, and provides separate optional encoder/adapter sources. For complex multi-adapter configuration or noninteger time budgets use the Advanced Notebook.
 
 The notebook does not allocate cloud resources via API. Other GPU types and low-RAM Colab runtimes require explicit experimental opt-in; sufficient resources and compatibility are not guaranteed.
 
@@ -45,12 +50,13 @@ The notebook does not allocate cloud resources via API. Other GPU types and low-
 
 Pinned WanGP source: `f1fcb1e169d86abfcefe6aeb72cd670c25090456`. The underlying Krea2/T4 recipe has run successfully on Kaggle, but prior character-sheet outputs had fidelity limitations. **The new notebook changes have been tested offline, not re-run end-to-end on GPU or Colab.**
 
-29 CPU/mock tests cover configuration, reference preparation, source/cache integrity, model definitions, safe default notebook replay, native-output checks, failure recovery and process-group timeouts. Notebook schema and code-cell compilation also passed.
+47 CPU/mock/component tests cover configuration, reference preparation, source/cache integrity, model definitions, safe default notebook replay, native-output checks, failure recovery and process-group timeouts. Notebook schema and code-cell compilation also passed. Tests verify widget initialization, uploads, invalidation, configuration roundtrips, repeated clicks and owned-process cancellation. Real Colab/Kaggle browser interaction has not yet been end-to-end verified.
 
 Run the offline tests from this repository:
 
 ```bash
-python3 -m unittest -v test_portable_notebook
+python3 -m pip install "ipywidgets>=7.7,<9"
+python3 -m unittest -v test_portable_notebook test_notebook_ui
 ```
 
 No GPU job is started by publishing this repository or saving its Kaggle copy. WanGP and downloaded models remain subject to their respective upstream licenses and terms.

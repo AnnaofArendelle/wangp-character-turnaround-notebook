@@ -6,11 +6,14 @@ ROOT=Path(__file__).resolve().parent
 def md(text):
     return {'cell_type':'markdown','id':uuid.uuid4().hex[:8],'metadata':{},'source':text.splitlines(keepends=True)}
 def code(text,hidden=False):
+    metadata={'jupyter':{'source_hidden':True}} if hidden else {}
+    if '#@param' in text or '#@title' in text:
+        metadata['cellView']='form'
+        if '#@title' not in text:text='#@title 高级配置表单（Colab）\n'+text
     return {'cell_type':'code','id':uuid.uuid4().hex[:8],'execution_count':None,
-            'metadata':{'jupyter':{'source_hidden':True}} if hidden else {},'outputs':[],
-            'source':text.splitlines(keepends=True)}
+            'metadata':metadata,'outputs':[],'source':text.splitlines(keepends=True)}
 
-def build():
+def build_advanced():
     helper=(ROOT/'wangp_turnaround.py').read_text()
     cells=[]
     cells.append(md('''# WanGP 角色三视图 · Colab / Kaggle 通用 Notebook
@@ -371,15 +374,117 @@ else:
     print("Export not requested.")
 '''))
     nb={'cells':cells,'metadata':{'kernelspec':{'display_name':'Python 3','language':'python','name':'python3'},
-        'language_info':{'name':'python','version':'3.11'},'colab':{'name':'WanGP_Universal_Character_Turnaround.ipynb','provenance':[]},
+        'language_info':{'name':'python','version':'3.11'},'colab':{'name':'WanGP_Advanced_Config.ipynb','provenance':[]},
         'turnaround':{'backend':'WanGP','default_source':'Hugging Face','gpu_execution_verified':'Underlying Kaggle/T4 recipe only; notebook changes tested offline'}},'nbformat':4,'nbformat_minor':5}
     for cell in cells:
         if cell['cell_type']=='code':compile(''.join(cell['source']),cell['id'],'exec')
-    target=ROOT/'WanGP_Universal_Character_Turnaround.ipynb'
+    target=ROOT/'WanGP_Advanced_Config.ipynb'
     if target.exists():
         old=json.loads(target.read_text())
         print('Rebuilding existing generated notebook; previous cells',len(old['cells']))
     target.write_text(json.dumps(nb,ensure_ascii=False,indent=1))
     print('Built',target,'cells',len(cells),'bytes',target.stat().st_size)
     return target
+
+
+
+def build():
+    build_advanced()
+    helper=(ROOT/'wangp_turnaround.py').read_text()
+    ui=(ROOT/'notebook_ui.py').read_text()
+    example=json.loads((ROOT/'config.example.json').read_text())
+    cells=[md("""# WanGP 三视图 · 可填写表单版
+
+**无需修改 True/False 或角色代码字典。** 运行下面两个初始化单元格，表单就会显示；在输入框/下拉框中填写，再用按钮操作。
+
+流程：**新增角色 → 上传/填写参考图 → 预览 → 确认 → 开始生成 → 导出/下载**。
+
+- 初始化只载入界面，必要时安装轻量 ipywidgets；不会下载模型或启动推理。
+- 默认Krea2 Turbo Identity v2（8步）/可选RAW Identity v1.2（20步），每角色最多2张参考图；不同HF权重必须兼容架构。
+- 2K指整张2560×1440三视图候选，发型、服装和正/侧/背仍需人工验收。
+- GitHub/Kaggle发布副本不包含用户参考图或运行结果。
+"""),md("""## 1. 初始化表单依赖（运行一次）
+
+Colab可使用原生#@param表单，但Kaggle不会自动把它渲染成同样的表单。本版用ipywidgets提供共同的交互界面。
+
+若下方显示原始Widget文字而不是控件，先重启/刷新Notebook前端并重新运行初始化单元；Kaggle需进入编辑模式并连接内核，不能在只读Viewer中操作。此处只安装/导入界面依赖，不安装模型。
+"""),code("""#@title 初始化表单依赖（不加载模型）
+import importlib.util, sys, subprocess
+from pathlib import Path
+if importlib.util.find_spec('ipywidgets') is None:
+    subprocess.check_call([sys.executable,'-m','pip','install','ipywidgets>=7.7,<9'])
+import ipywidgets as widgets
+if Path('/content').is_dir() and not Path('/kaggle/working').is_dir():
+    try:
+        from google.colab import output
+        output.enable_custom_widget_manager()
+    except ImportError:
+        pass
+    except Exception as exc:
+        print('Colab组件管理器初始化提示：',str(exc))
+print('表单依赖已就绪。接下来运行显示表单单元格。')
+"""),md("""## 2. 显示表单（运行一次）
+
+所有模型/参考/提示词/参数通过界面填写。可以点击“载入示例角色”，但图片必须自行上传或填写路径。Kaggle可填已挂载Dataset路径，Colab可直接上传。
+
+“开始生成”只有在预览并确认后才启用。字段改变会使确认失效。运行时锁定编辑，仅保留停止按钮；再次生成需要重新预览一个新run。运行中禁止重跑初始化；空闲时重建表单会重置输入，建议先保存配置。
+""")]
+    bootstrap="""from pathlib import Path
+import tempfile, importlib.util
+_existing_form=globals().get('turnaround_form')
+if _existing_form is not None:
+    _thread=getattr(_existing_form,'thread',None)
+    if getattr(_existing_form,'busy',False) or (_thread is not None and _thread.is_alive()):
+        raise RuntimeError('请先停止或等待当前任务完成；运行时不能重新初始化表单')
+    if hasattr(_existing_form,'close'):_existing_form.close()
+    else:_existing_form.widget.close()
+_HELPER_DIR=Path(tempfile.mkdtemp(prefix='wangp-form-notebook-'))
+_HELPER_FILE=_HELPER_DIR/'wangp_turnaround.py'
+_HELPER_FILE.write_text(MODULE_SOURCE,encoding='utf-8')
+_UI_FILE=_HELPER_DIR/'notebook_ui.py'
+_UI_FILE.write_text(UI_SOURCE,encoding='utf-8')
+def _load(name,path):
+    spec=importlib.util.spec_from_file_location(name,path)
+    module=importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+runner=_load('wangp_turnaround_notebook',_HELPER_FILE)
+widgets_ui=_load('wangp_turnaround_form',_UI_FILE)
+turnaround_form=widgets_ui.TurnaroundForm(runner,EXAMPLE_CONFIG)
+turnaround_form.display()
+"""
+    cells.append(code('#@title 显示可填写表单（不启动推理）\nMODULE_SOURCE = '+repr(helper)+'\nUI_SOURCE = '+repr(ui)+'\nEXAMPLE_CONFIG = '+repr(example)+'\n'+bootstrap,hidden=True))
+    cells.append(md("""## 表单使用说明
+
+1. 选择Turbo或RAW模型，默认HF主源；自定义镜像填repo/file/revision。编码器与身份适配器来源在高级选项中分别配置。
+2. 每个角色填写唯一ID、名称、提示词、服装/发型锁定和不要新增的细节；点击新增/删除角色管理队列。
+3. 每角色1–2张参考图。上传或填绝对/相对路径，选择用途；独立侧面需要明确标注，脸部裁切不是新角度。可用裁切控件隔离多人图中的目标。
+4. 点击预览，认真检查人物、发型、衣服和裁切。确认后才能启动。
+5. 运行时检查也会准备模型并占GPU时间，非必须。开始生成会在固定WanGP后端中顺序处理角色，复用模型与缓存；不会自建网页服务器。
+6. 日志和GPU进度显示在界面，超时或停止保留已经保存的文件/错误说明。完成后仍需看图验收，不把像素检查当作质量评分。
+7. 导出保存ZIP。Colab下载按钮发起浏览器下载；Kaggle请通过输出面板下载。
+
+**停止按钮只停止本表单的推理子进程，不会自动断开GPU运行时。** 不用时请手动断开Colab/Kaggle运行时，避免继续占用资源。
+
+默认先试一个角色1344×768；2K双参考负载更高。低RAM/非T4需明确实验选项。表单不会保证模型准确还原服装或严格几何三视图。
+"""))
+    cells.append(md("""## 高级配置与验证边界
+
+[高级配置Notebook（Colab原生表单/JSON）](https://github.com/AnnaofArendelle/wangp-character-turnaround-notebook/blob/main/WanGP_Advanced_Config.ipynb)保留更多来源/角色参数和可选人工分视图裁切；主Notebook使用上面的跨平台表单。
+
+界面状态、配置、上传格式、取消/时限和默认初始化安全性可以离线测试；真实Colab/Kaggle前端交互与新版本GPU推理尚未端到端验证。基础Kaggle/T4/WanGP路径此前已跑通，但生成图的细节仍需要人工验收。
+
+完整包包含Notebook、源码、测试、示例配置和参考图；远端发布只包含代码/配置，不带用户图片。HF_TOKEN请使用环境或平台Secrets，不要填写到JSON、提示词或保存的表单字段。
+"""))
+    nb={'cells':cells,'metadata':{'kernelspec':{'display_name':'Python 3','language':'python','name':'python3'},
+        'language_info':{'name':'python'},'colab':{'name':'WanGP_Universal_Character_Turnaround.ipynb','provenance':[]},
+        'turnaround':{'interface':'ipywidgets form','backend':'WanGP','default_source':'Hugging Face','auto_inference':False}},'nbformat':4,'nbformat_minor':5}
+    for cell in cells:
+        if cell['cell_type']=='code':compile(''.join(cell['source']),cell['id'],'exec')
+    target=ROOT/'WanGP_Universal_Character_Turnaround.ipynb'
+    if target.exists():json.loads(target.read_text())
+    target.write_text(json.dumps(nb,ensure_ascii=False,indent=1))
+    print('Built widget-first Notebook:',target,'cells',len(cells),'bytes',target.stat().st_size)
+    return target
+
 if __name__=='__main__':build()

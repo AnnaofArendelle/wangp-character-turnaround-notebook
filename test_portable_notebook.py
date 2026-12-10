@@ -226,27 +226,27 @@ class PortableNotebookTests(unittest.TestCase):
         with self.assertRaises(subprocess.TimeoutExpired):
             m.command([sys.executable, '-c', 'import time;time.sleep(30)'], time.monotonic()+0.25)
     def test_notebook_default_run_all_is_gpu_safe(self):
+        import importlib.util
+        if importlib.util.find_spec('ipywidgets') is None:
+            self.skipTest('Install ipywidgets to replay the form notebook without GPU')
         notebook = json.loads((ROOT / 'WanGP_Universal_Character_Turnaround.ipynb').read_text())
-        display_module = types.ModuleType('IPython.display')
-        display_module.display = lambda *args, **kwargs: None
-        display_module.Image = lambda *args, **kwargs: None
-        display_module.Markdown = lambda value: value
-        ipython_module = types.ModuleType('IPython')
-        ipython_module.display = display_module
         scope = {'__name__': 'notebook_replay'}
-        with patch.dict(sys.modules, {'IPython': ipython_module, 'IPython.display': display_module}), \
+        with patch('IPython.display.display', return_value=None), \
              patch.object(subprocess, 'Popen', side_effect=AssertionError('Default notebook tried to start a subprocess')):
             for index, cell in enumerate(notebook['cells']):
                 if cell['cell_type'] == 'code':
                     exec(compile(''.join(cell['source']), f'notebook-cell-{index}', 'exec'), scope)
-        self.assertFalse(scope['RUN_GENERATION'])
-        self.assertFalse(scope['INSTALL_RUNTIME'])
-        self.assertFalse(scope['VALIDATE_WITH_WANGP'])
+        form=scope['turnaround_form']
+        self.assertFalse(form.busy)
+        self.assertIsNone(form.prepared)
+        self.assertTrue(form.generate_button.disabled)
         self.assertEqual(scope['MODULE_SOURCE'], (ROOT / 'wangp_turnaround.py').read_text())
-        generated = scope['_HELPER_DIR'].resolve()
-        assert generated.parent == Path(tempfile.gettempdir()).resolve()
-        assert generated.name.startswith('wangp-turnaround-notebook-')
-        shutil.rmtree(generated)
+        self.assertEqual(scope['UI_SOURCE'], (ROOT / 'notebook_ui.py').read_text())
+        for generated,prefix in [(scope['_HELPER_DIR'],'wangp-form-notebook-'),(form.upload_dir,'wangp-form-uploads-')]:
+            generated=generated.resolve()
+            assert generated.parent==Path(tempfile.gettempdir()).resolve() and generated.name.startswith(prefix)
+            shutil.rmtree(generated)
+        form.widget.close()
 
     def test_setup_group_timeout(self):
         code = f'import importlib.util,sys,time; s=importlib.util.spec_from_file_location("m",{str(ROOT / "wangp_turnaround.py")!r}); m=importlib.util.module_from_spec(s); s.loader.exec_module(m); sys.argv.append("--setup"); m.command([sys.executable,"-c","import time;time.sleep(30)"],time.monotonic()+0.25)'

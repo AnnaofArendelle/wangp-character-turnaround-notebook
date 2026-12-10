@@ -23,6 +23,39 @@ import uuid
 
 WANGP_REVISION = 'f1fcb1e169d86abfcefe6aeb72cd670c25090456'
 UV_VERSION = '0.8.22'
+_COMMAND_CONTROL = threading.local()
+_ACTIVE_PROCESS_GROUPS = {}
+_PROCESS_LOCK = threading.RLock()
+
+
+def set_command_control(output_callback=None, cancel_event=None):
+    """Bind UI progress/cancellation to this orchestration thread only."""
+    _COMMAND_CONTROL.output_callback = output_callback
+    _COMMAND_CONTROL.cancel_event = cancel_event
+
+
+def stop_active_processes(cancel_event=None):
+    """Stop only tracked child sessions, never the notebook/kernel process group."""
+    import signal
+    if cancel_event is not None:
+        cancel_event.set()
+    with _PROCESS_LOCK:
+        tracked = list(_ACTIVE_PROCESS_GROUPS.items())
+    stopped = []
+    for pid, (process, owner_event) in tracked:
+        if cancel_event is not None and owner_event is not cancel_event:
+            continue
+        if pid <= 1 or pid == os.getpgrp() or process.pid != pid:
+            raise RuntimeError('Refusing to signal an unowned process group')
+        if process.poll() is not None:
+            continue
+        try:
+            os.killpg(pid, signal.SIGKILL)
+            stopped.append(pid)
+        except ProcessLookupError:
+            pass
+    return stopped
+
 CATALOG = {
     'krea2_turbo_identity_v2': {
         'default_id': 'krea2_turbo_identity_edit_v2', 'architecture': 'krea2_turbo_edit',
@@ -204,6 +237,12 @@ def validate_config(c, check_files=True):
     if not 1 <= float(c['total_timeout_minutes']) <= 240:
         raise ValueError('Set a bounded total budget between 1 and 240 minutes')
     sources = model_sources(c)
+    required_aux={f'Qwen3-VL-4B-Instruct/{name}' for name in ['config.json','tokenizer.json','tokenizer_config.json','chat_template.jinja','preprocessor_config.json']} | {'qwen_vae.safetensors','qwen_vae_config.json'}
+    aliases={spec.get('target') or spec.get('filename') or Path(spec['path']).name for spec in sources['auxiliary']}
+    if not required_aux.issubset(aliases):
+        raise ValueError('Auxiliary sources must include the complete compatible processor and VAE files before runtime setup')
+    if r.get('max_ram_gb') is not None and (not isinstance(r['max_ram_gb'],(int,float)) or not math.isfinite(r['max_ram_gb']) or r['max_ram_gb']<=0):
+        raise ValueError('RAM budget must be a finite positive number')
     if not sources['adapters'] and not c.get('allow_no_identity_adapter', False):
         raise ValueError('Identity Edit requires a compatible identity adapter; disabling it is experimental and must be explicit')
     warnings = []
@@ -384,38 +423,68 @@ def make_tasks(c, model_id):
 
 
 def command(argv, deadline, cwd=None, env=None, log_path=None):
-    """Forward subprocess progress and terminate its complete group at deadline."""
+    """Forward progress, honor cancellation and terminate only owned child groups."""
     import signal
+    callback = getattr(_COMMAND_CONTROL, 'output_callback', None)
+    cancel = getattr(_COMMAND_CONTROL, 'cancel_event', None)
+    if cancel is not None and cancel.is_set():
+        raise InterruptedError('Operation cancelled before command start')
     if time.monotonic() >= deadline:
         raise TimeoutError('Runtime budget expired before command start')
     worker = '--worker' in sys.argv or '--setup' in sys.argv
-    print('RUN:', ' '.join(map(str, argv)), flush=True)
-    p = subprocess.Popen(list(map(str, argv)), cwd=cwd, env=env, stdin=subprocess.DEVNULL,
-                         stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
-                         errors='replace', bufsize=1, start_new_session=not worker)
+    header = 'RUN: ' + ' '.join(map(str, argv)) + '\n'
+    print(header, end='', flush=True)
+    if callback:
+        callback(header)
+    if cancel is not None and cancel.is_set():
+        raise InterruptedError('Operation cancelled before subprocess launch')
     log = Path(log_path).open('a', encoding='utf-8', buffering=1) if log_path else None
+    try:
+        p = subprocess.Popen(list(map(str, argv)), cwd=cwd, env=env, stdin=subprocess.DEVNULL,
+                             stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
+                             errors='replace', bufsize=1, start_new_session=not worker)
+    except BaseException:
+        if log:log.close()
+        raise
+    if not worker:
+        with _PROCESS_LOCK:
+            _ACTIVE_PROCESS_GROUPS[p.pid] = (p, cancel)
     def forward():
         for line in p.stdout:
             print(line, end='', flush=True)
             if log:
                 log.write(line)
+            if callback:
+                try:callback(line)
+                except Exception:pass
     reader = threading.Thread(target=forward, daemon=True)
     reader.start()
     try:
-        code = p.wait(timeout=max(0.01, deadline - time.monotonic()))
+        while True:
+            if cancel is not None and cancel.is_set():
+                raise InterruptedError('Operation cancelled by user')
+            left = deadline - time.monotonic()
+            if left <= 0:
+                raise subprocess.TimeoutExpired(argv, 0)
+            try:
+                code = p.wait(timeout=min(0.25, left))
+                break
+            except subprocess.TimeoutExpired:
+                continue
     except BaseException:
-        try:
-            os.killpg(os.getpgrp() if worker else p.pid, signal.SIGKILL)
-        except ProcessLookupError:
-            pass
+        try:os.killpg(os.getpgrp() if worker else p.pid, signal.SIGKILL)
+        except ProcessLookupError:pass
         p.wait()
         raise
     finally:
+        if not worker:
+            with _PROCESS_LOCK:
+                _ACTIVE_PROCESS_GROUPS.pop(p.pid, None)
         reader.join(timeout=10)
-        if p.stdout is not None:
-            p.stdout.close()
-        if log:
-            log.close()
+        if p.stdout is not None:p.stdout.close()
+        if log:log.close()
+    if cancel is not None and cancel.is_set():
+        raise InterruptedError('Operation cancelled by user')
     if code:
         raise subprocess.CalledProcessError(code, argv)
 

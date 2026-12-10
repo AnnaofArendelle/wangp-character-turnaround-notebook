@@ -1,11 +1,18 @@
 {
   "notebook": "WanGP_Universal_Character_Turnaround.ipynb",
-  "offline_unit_tests_passed": 29,
+  "offline_unit_tests_passed": 47,
   "notebook_nbformat_schema": "passed",
   "code_cells_compile": "passed",
-  "default_run_all_replay": "passed; no subprocess/model download/GPU inference",
+  "default_run_all_replay": "passed with widget dependency available; form display does not start model setup or inference",
   "example_config_preflight": "passed; three characters/two refs each/native2560x1440 settings",
   "gpu_test_of_new_notebook": "not performed",
   "colab_end_to_end_test": "not performed",
-  "baseline_gpu_evidence": "Existing Kaggle/T4 WanGP Krea2 Turbo Identity Edit v2 path completed low-resolution single-ref and native2K dual-ref jobs; visual fidelity not accepted by user"
+  "baseline_gpu_evidence": "Existing Kaggle/T4 WanGP Krea2 Turbo Identity Edit v2 path completed low-resolution single-ref and native2K dual-ref jobs; visual fidelity not accepted by user",
+  "interface": "ipywidgets form with buttons",
+  "ipywidgets_tested": "8.1.9",
+  "upload_payload_formats_tested": [
+    "ipywidgets7 dictionary",
+    "ipywidgets8 tuple"
+  ],
+  "live_cloud_browser_ui": "not tested"
 }
