@@ -4,6 +4,10 @@ A configurable **Colab / Kaggle notebook** for generating multiple character tur
 
 ## Open / download
 
+[![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/AnnaofArendelle/wangp-character-turnaround-notebook/blob/main/WanGP_Universal_Character_Turnaround.ipynb)
+
+The Colab button imports the GitHub notebook; it is not a pre-created Drive copy. Since this repository is private, sign in and authorize access to the private GitHub repository if Colab requests it. You can then use **File → Save a copy in Drive**. Run the two initialization cells to display the form; no GPU inference starts until you click Generate.
+
 - [Interactive form Notebook](./WanGP_Universal_Character_Turnaround.ipynb)
 - [Advanced Colab forms / JSON Notebook](./WanGP_Advanced_Config.ipynb)
 - [Form component source](./notebook_ui.py)
