@@ -1,0 +1,9 @@
+{
+  "repository": "AnnaofArendelle/wangp-character-turnaround-notebook",
+  "commit": "68c52267b7c44760aa6ed4e21f1d75c6bcfc34e7",
+  "files": {
+    "wangp_turnaround.py": "a72341006648ff2c1c3d2381acf42ab6a5639486f3f7018a9ea0acaffcf49acb",
+    "notebook_ui.py": "1268c22fd449118821e1231e876a0fd7313caa03e2d74437eddc6e8b5bcc3896",
+    "config.example.json": "aa4e0bd104cf9f2f8eca082181dd811ef2b6382f32d9e05c6e7a6100a3c8fc45"
+  }
+}

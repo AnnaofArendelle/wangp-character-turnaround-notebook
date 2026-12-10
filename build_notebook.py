@@ -4,13 +4,16 @@ import uuid
 ROOT=Path(__file__).resolve().parent
 
 def md(text):
-    return {'cell_type':'markdown','id':uuid.uuid4().hex[:8],'metadata':{},'source':text.splitlines(keepends=True)}
+    cid=uuid.uuid4().hex[:8]
+    return {'cell_type':'markdown','id':cid,'metadata':{'id':cid},'source':text.splitlines(keepends=True)}
 def code(text,hidden=False):
-    metadata={'jupyter':{'source_hidden':True}} if hidden else {}
+    cid=uuid.uuid4().hex[:8]
+    metadata={'id':cid}
+    if hidden:metadata['jupyter']={'source_hidden':True}
     if '#@param' in text or '#@title' in text:
         metadata['cellView']='form'
         if '#@title' not in text:text='#@title 高级配置表单（Colab）\n'+text
-    return {'cell_type':'code','id':uuid.uuid4().hex[:8],'execution_count':None,
+    return {'cell_type':'code','id':cid,'execution_count':None,
             'metadata':metadata,'outputs':[],'source':text.splitlines(keepends=True)}
 
 def build_advanced():
@@ -393,9 +396,13 @@ def build():
     helper=(ROOT/'wangp_turnaround.py').read_text()
     ui=(ROOT/'notebook_ui.py').read_text()
     example=json.loads((ROOT/'config.example.json').read_text())
-    cells=[md("""# WanGP 三视图 · 可填写表单版
+    cells=[md("""# WanGP 三视图 · 嵌入式运行控件（需要初始化）
 
-**无需修改 True/False 或角色代码字典。** 运行下面两个初始化单元格，表单就会显示；在输入框/下拉框中填写，再用按钮操作。
+**此版本不是打开即填写的Colab原生参数表单。** 控件需要运行下面两个初始化单元后才创建。
+
+如果你希望Colab刚打开就有参数输入框，请使用[Colab原生表单版](https://colab.research.google.com/github/AnnaofArendelle/wangp-character-turnaround-notebook/blob/main/WanGP_Colab_Native_Forms.ipynb)。Kaggle请用[简短运行式入口](https://www.kaggle.com/code/kexinan2/wangp-universal-character-turnaround)，同样需要先运行初始化。
+
+创建控件后无需修改True/False或角色代码字典，可以在输入框/下拉框填写，再用按钮操作。
 
 流程：**新增角色 → 上传/填写参考图 → 预览 → 确认 → 开始生成 → 导出/下载**。
 

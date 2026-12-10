@@ -1,6 +1,6 @@
 {
   "notebook": "WanGP_Universal_Character_Turnaround.ipynb",
-  "offline_unit_tests_passed": 47,
+  "offline_unit_tests_passed": 52,
   "notebook_nbformat_schema": "passed",
   "code_cells_compile": "passed",
   "default_run_all_replay": "passed with widget dependency available; form display does not start model setup or inference",
@@ -14,5 +14,8 @@
     "ipywidgets7 dictionary",
     "ipywidgets8 tuple"
   ],
-  "live_cloud_browser_ui": "not tested"
+  "live_cloud_browser_ui": "not tested",
+  "colab_native_forms": "6 actual parameter-definition cells; 7 form-view code cells with metadata.id; notebook format 4.0",
+  "kaggle_interface": "compact runtime ipywidgets entry; initialization required",
+  "community_review": "COMMUNITY_FORMS_REVIEW.md"
 }
