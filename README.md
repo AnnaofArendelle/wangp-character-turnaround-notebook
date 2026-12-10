@@ -6,7 +6,7 @@ A configurable **Colab / Kaggle notebook** for generating multiple character tur
 
 [![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/AnnaofArendelle/wangp-character-turnaround-notebook/blob/main/WanGP_Universal_Character_Turnaround.ipynb)
 
-The Colab button imports the GitHub notebook; it is not a pre-created Drive copy. Since this repository is private, sign in and authorize access to the private GitHub repository if Colab requests it. You can then use **File → Save a copy in Drive**. Run the two initialization cells to display the form; no GPU inference starts until you click Generate.
+The Colab button opens the public GitHub notebook directly; GitHub private-repository authorization is not required. Sign in to Google when Colab requests it, then use **File → Save a copy in Drive** if you want your own editable copy. Run the two initialization cells to display the form; no GPU inference starts until you click Generate.
 
 - [Interactive form Notebook](./WanGP_Universal_Character_Turnaround.ipynb)
 - [Advanced Colab forms / JSON Notebook](./WanGP_Advanced_Config.ipynb)
@@ -17,7 +17,7 @@ The Colab button imports the GitHub notebook; it is not a pre-created Drive copy
 - [Offline tests](./test_portable_notebook.py)
 - [Validation scope](./VALIDATION.json)
 
-This repository and the Kaggle notebook are initially **private**. Reference photographs, generated pictures, credentials, model weights and the image-containing local bundle are **not uploaded**. The example image paths are placeholders: supply your own pictures or attach an authorized Dataset.
+This GitHub repository is **public**. The separate Kaggle notebook remains **private** and requires the owner's account. Reference photographs, generated pictures, credentials, model weights and the image-containing local bundle are **not uploaded**. The example image paths are placeholders: supply your own pictures or attach an authorized Dataset.
 
 ## Features
 
@@ -39,7 +39,7 @@ Identity editing is not exact clothing reconstruction or geometric 3D reconstruc
 ## Quick start
 
 1. Download the Notebook and open it in Colab, or open the private Kaggle link while logged in to the owner account.
-2. Select an appropriate GPU runtime. Kaggle needs Internet enabled and your reference inputs attached. Private GitHub repositories may require GitHub authorization in Colab; uploading the downloaded Notebook also works.
+2. Select an appropriate GPU runtime. Kaggle needs Internet enabled and your reference inputs attached. The GitHub notebook is public, so the Colab entry does not need authorization to a private GitHub repository; Google sign-in is still needed to run or save your copy.
 3. Run the two initialization cells to display the form. Fill model sources, prompts and parameters in the widgets; add/remove characters using buttons.
 4. Upload or fill paths for 1–2 references per role. Click Preview, inspect the images/crops, then Confirm. A changed field invalidates confirmation.
 5. Start with one role at 1344×768, then choose 2K after visual approval. Click Generate to launch the bounded backend job.
